@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme {
+  /* Distinctive editorial typography pairing */
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "Hanken Grotesk", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Architectural Drafting Desk palette: alabaster, ivory, espresso ink */
+  --color-canvas: #f7f4ee;
+  --color-surface: #fffdf9;
+  --color-surface-subtle: #f0ece3;
+  --color-surface-elevated: #ffffff;
+  --color-border: #dfd9ce;
+  --color-border-strong: #c8c0b1;
+
+  --color-ink: #191714;
+  --color-ink-secondary: #534d44;
+  --color-ink-muted: #7b7469;
+
+  /* Dominant mineral pine + sharp burnt terracotta signal accent */
+  --color-accent: #1b4d42;
+  --color-accent-hover: #143a31;
+  --color-accent-soft: #e6efec;
+  --color-signal: #c25934;
+  --color-signal-soft: #f9ebe5;
+
+  /* Semantic colors tuned to warm paper */
+  --color-danger: #a62b22;
+  --color-danger-soft: #faeae8;
+  --color-warning: #9a5b13;
+  --color-warning-soft: #f9f0e1;
+  --color-success: #1b6543;
+  --color-success-soft: #e6f2ec;
+
+  --shadow-paper: 0 1px 2px rgba(25, 23, 20, 0.04), 0 8px 24px -16px rgba(25, 23, 20, 0.14);
+  --shadow-panel: 0 24px 60px -28px rgba(25, 23, 20, 0.22);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  input,
+  select,
+  textarea {
+    font-family: var(--font-sans);
+  }
+}
+
+/* Atmospheric warm paper canvas with subtle architectural dot matrix */
+.paper-atmosphere {
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(ellipse 68% 48% at 88% -6%, rgba(27, 77, 66, 0.09), transparent 70%),
+    radial-gradient(ellipse 52% 42% at -6% 104%, rgba(194, 89, 52, 0.07), transparent 68%),
+    radial-gradient(rgba(25, 23, 20, 0.075) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+
+/* Deep pine drafting panel for auth showcase */
+.atelier-dark-surface {
+  background-color: #142823;
+  background-image:
+    radial-gradient(ellipse 72% 55% at 85% 15%, rgba(194, 89, 52, 0.22), transparent 62%),
+    radial-gradient(ellipse 65% 60% at 10% 95%, rgba(56, 134, 114, 0.26), transparent 65%),
+    linear-gradient(rgba(255, 253, 249, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 253, 249, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+}
+
+/* Orchestrated entrance animations */
+@keyframes lifeos-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal {
+  opacity: 0;
+  animation: lifeos-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.reveal-1 {
+  animation-delay: 0.04s;
+}
+.reveal-2 {
+  animation-delay: 0.1s;
+}
+.reveal-3 {
+  animation-delay: 0.16s;
+}
+.reveal-4 {
+  animation-delay: 0.22s;
+}
+.reveal-5 {
+  animation-delay: 0.28s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    animation: none;
+    transform: none;
+  }
+}
