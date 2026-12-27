@@ -1,4 +1,7 @@
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.models.user import User
 
 
 def _register_user(
@@ -20,13 +23,33 @@ def _register_user(
     )
 
 
-def test_register_and_read_me(client: TestClient) -> None:
+def test_deployed_frontend_cors_preflight(client: TestClient) -> None:
+    response = client.options(
+        "/api/v1/auth/login",
+        headers={
+            "Origin": "https://life-os-new-one.vercel.app",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://life-os-new-one.vercel.app"
+    assert response.headers["access-control-allow-credentials"] == "true"
+
+
+def test_register_and_read_me(client: TestClient, db_session) -> None:
     response = _register_user(client)
     assert response.status_code == 201
     data = response.json()
     assert data["email"] == "asha@example.com"
     assert data["full_name"] == "Asha Patel"
     assert "hashed_password" not in data
+    assert "httponly" in response.headers["set-cookie"].lower()
+
+    stored_user = db_session.scalar(select(User).where(User.email == "asha@example.com"))
+    assert stored_user is not None
+    assert stored_user.hashed_password.startswith("$argon2id$")
+    assert stored_user.hashed_password != "StrongPass123!"
 
     me = client.get("/api/v1/users/me")
     assert me.status_code == 200

@@ -14,11 +14,11 @@ LifeOS is an adaptive personal operating system that connects your life areas, g
 
 ## Current Status
 
-**Phase 1 — Foundation**
+**Current status**
 - [x] Repository layout, Docker Compose PostgreSQL, environment configuration
-- [ ] Backend auth, user profile, preferences, and Alembic migrations
-- [ ] Frontend app shell, login/register flow, and Settings page
-- [ ] Automated backend & frontend verification
+- [x] Backend auth, user profile, preferences, and Alembic migrations
+- [x] Frontend app shell, login/register flow, and Settings page
+- [x] Automated backend & frontend verification
 
 ## Local Setup (Windows PowerShell)
 
@@ -68,3 +68,4 @@ npm.cmd run build
 - [Architecture](docs/architecture.md)
 - [Database Schema](docs/database.md)
 - [API Reference](docs/api.md)
+- [Authentication and Vercel deployment](docs/authentication-deployment.md)

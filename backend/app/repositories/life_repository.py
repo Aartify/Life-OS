@@ -28,7 +28,7 @@ class LifeRepository:
         stmt = select(LifeArea).where(LifeArea.id == area_id, LifeArea.user_id == user_id)
         return self.db.scalar(stmt)
 
-    def seed_default_life_areas(self, user_id: UUID) -> list[LifeArea]:
+    def seed_default_life_areas(self, user_id: UUID, *, commit: bool = True) -> list[LifeArea]:
         existing = self.list_life_areas(user_id, include_archived=True)
         if existing:
             return existing
@@ -43,9 +43,12 @@ class LifeRepository:
             for name, color, description in DEFAULT_LIFE_AREAS
         ]
         self.db.add_all(items)
-        self.db.commit()
-        for item in items:
-            self.db.refresh(item)
+        if commit:
+            self.db.commit()
+            for item in items:
+                self.db.refresh(item)
+        else:
+            self.db.flush()
         return items
 
     def create_life_area(self, user_id: UUID, **fields: object) -> LifeArea:

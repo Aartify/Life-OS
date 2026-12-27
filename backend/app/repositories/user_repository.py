@@ -25,6 +25,7 @@ class UserRepository:
         email: str,
         hashed_password: str,
         timezone: str = "UTC",
+        commit: bool = True,
     ) -> User:
         user = User(
             full_name=full_name.strip(),
@@ -33,8 +34,11 @@ class UserRepository:
             preferences=UserPreferences(timezone=timezone or "UTC"),
         )
         self.db.add(user)
-        self.db.commit()
-        self.db.refresh(user)
+        if commit:
+            self.db.commit()
+            self.db.refresh(user)
+        else:
+            self.db.flush()
         return user
 
     def update_user(self, user: User, **fields: object) -> User:

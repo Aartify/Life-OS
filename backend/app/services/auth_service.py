@@ -1,4 +1,5 @@
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import create_access_token, hash_password, verify_password
@@ -22,13 +23,25 @@ class AuthService:
                 detail="An account with this email already exists.",
             )
 
-        user = self.repo.create_user_with_preferences(
-            full_name=payload.full_name,
-            email=payload.email,
-            hashed_password=hash_password(payload.password),
-            timezone=payload.timezone,
-        )
-        self.life_repo.seed_default_life_areas(user.id)
+        try:
+            user = self.repo.create_user_with_preferences(
+                full_name=payload.full_name,
+                email=payload.email,
+                hashed_password=hash_password(payload.password),
+                timezone=payload.timezone,
+                commit=False,
+            )
+            self.life_repo.seed_default_life_areas(user.id, commit=False)
+            self.db.commit()
+            self.db.refresh(user)
+        except IntegrityError as exc:
+            self.db.rollback()
+            if self.repo.get_by_email(payload.email) is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="An account with this email already exists.",
+                ) from exc
+            raise
         token = create_access_token(user.id)
         return user, token
 

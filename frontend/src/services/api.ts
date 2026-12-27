@@ -26,7 +26,10 @@ import type {
   UserPreferencesUpdate,
 } from "../types/api";
 
-const API_BASE = "/api/v1";
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL?.trim() ||
+  "https://life-os-ijdy.vercel.app/api/v1"
+).replace(/\/+$/, "");
 
 export class ApiError extends Error {
   status: number;
@@ -46,11 +49,20 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-    credentials: "include",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      credentials: "include",
+    });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    throw new ApiError(
+      0,
+      "Unable to reach the LifeOS API. Check your connection and API configuration.",
+    );
+  }
 
   if (response.status === 204) {
     return undefined as T;
