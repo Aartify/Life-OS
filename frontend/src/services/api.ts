@@ -38,14 +38,7 @@ import type {
   WeeklyReview,
 } from "../types/api";
 
-<<<<<<< Updated upstream
-const API_BASE = (
-  import.meta.env.VITE_API_BASE_URL?.trim() ||
-  "https://life-os-ijdy.vercel.app/api/v1"
-).replace(/\/+$/, "");
-=======
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
->>>>>>> Stashed changes
+const API_BASE = "/api/v1";
 
 export class ApiError extends Error {
   status: number;
