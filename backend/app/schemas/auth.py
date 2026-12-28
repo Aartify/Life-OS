@@ -1,4 +1,7 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator
+from zoneinfo import available_timezones
+
+_AVAILABLE_TIMEZONES = available_timezones()
 
 
 class RegisterRequest(BaseModel):
@@ -13,6 +16,14 @@ class RegisterRequest(BaseModel):
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("Full name cannot be blank.")
+        return cleaned
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: str) -> str:
+        cleaned = value.strip()
+        if cleaned != "UTC" and _AVAILABLE_TIMEZONES and cleaned not in _AVAILABLE_TIMEZONES:
+            raise ValueError(f"Unknown IANA timezone: {cleaned}")
         return cleaned
 
     @field_validator("email")

@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Trash2, Save, Sparkles, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Save, Sparkles, AlertTriangle, Brain } from "lucide-react";
 import { ToastStack, type ToastMessage } from "../../components/Toast";
 import { useAuth } from "../../hooks/useAuth";
 import { api, ApiError } from "../../services/api";
 import type {
   CopilotStatusResponse,
   DayOfWeek,
+  MemoryCategory,
   PlanningStyle,
+  StructuredMemory,
   UnavailableWindow,
 } from "../../types/api";
 
@@ -53,6 +55,10 @@ export function SettingsPage() {
   const [windows, setWindows] = useState<UnavailableWindow[]>([]);
 
   const [copilot, setCopilot] = useState<CopilotStatusResponse | null>(null);
+  const [memories, setMemories] = useState<StructuredMemory[]>([]);
+  const [memCategory, setMemCategory] = useState<MemoryCategory>("preference");
+  const [memKey, setMemKey] = useState("");
+  const [memContent, setMemContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
@@ -70,8 +76,12 @@ export function SettingsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.getPreferences(), api.copilotStatus().catch(() => null)])
-      .then(([prefs, copilotRes]) => {
+    Promise.all([
+      api.getPreferences(),
+      api.copilotStatus().catch(() => null),
+      api.listMemories().catch(() => []),
+    ])
+      .then(([prefs, copilotRes, memList]) => {
         if (!active) return;
         setTimezone(prefs.timezone);
         setWorkStart(prefs.work_start_time);
@@ -84,6 +94,7 @@ export function SettingsPage() {
         setPlanningStyle(prefs.planning_style);
         setWindows(prefs.unavailable_windows ?? []);
         setCopilot(copilotRes);
+        setMemories(memList);
       })
       .catch(() => {
         if (active) pushToast("error", "Could not load preferences.");
@@ -558,6 +569,150 @@ export function SettingsPage() {
           {copilot?.message ??
             "API keys are loaded strictly from backend environment variables (.env) and never exposed to the browser."}
         </p>
+      </section>
+
+      {/* Structured Memory & Privacy */}
+      <section className="reveal reveal-4 rounded-lg border border-border bg-surface p-6 shadow-[var(--shadow-paper)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Brain className="h-4 w-4 text-accent" />
+              <h2 className="font-display text-2xl text-ink">
+                Memory &amp; privacy controls
+              </h2>
+            </div>
+            <p className="text-xs text-ink-secondary mt-0.5">
+              Inspect, pause, or delete the structured context and feedback LifeOS remembers for you.
+            </p>
+          </div>
+          {memories.length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                await api.clearAllMemories();
+                setMemories([]);
+                pushToast("success", "All stored memories cleared.");
+              }}
+              className="rounded-md border border-danger/35 px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger-soft"
+            >
+              Clear all memories
+            </button>
+          )}
+        </div>
+
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!memKey.trim() || !memContent.trim()) return;
+            try {
+              const created = await api.createMemory({
+                category: memCategory,
+                key: memKey,
+                content: memContent,
+              });
+              setMemories((prev) => [created, ...prev]);
+              setMemKey("");
+              setMemContent("");
+              pushToast("success", "Memory saved.");
+            } catch (err) {
+              pushToast(
+                "error",
+                err instanceof ApiError ? err.detail : "Could not save memory.",
+              );
+            }
+          }}
+          className="grid gap-2.5 sm:grid-cols-[150px_180px_1fr_auto] items-center rounded-md border border-border bg-canvas/60 p-3"
+        >
+          <select
+            value={memCategory}
+            onChange={(e) => setMemCategory(e.target.value as MemoryCategory)}
+            aria-label="Memory category"
+            className="rounded border border-border-strong bg-surface px-2.5 py-1.5 text-xs text-ink"
+          >
+            <option value="preference">Preference</option>
+            <option value="decision">Decision</option>
+            <option value="goal_context">Goal context</option>
+            <option value="feedback">Feedback</option>
+            <option value="ongoing_context">Ongoing context</option>
+          </select>
+          <input
+            type="text"
+            value={memKey}
+            onChange={(e) => setMemKey(e.target.value)}
+            placeholder="Short label"
+            className="rounded border border-border-strong bg-surface px-2.5 py-1.5 text-xs text-ink outline-none focus:border-accent"
+          />
+          <input
+            type="text"
+            value={memContent}
+            onChange={(e) => setMemContent(e.target.value)}
+            placeholder="e.g., Prefer deep coding blocks in the morning"
+            className="rounded border border-border-strong bg-surface px-2.5 py-1.5 text-xs text-ink outline-none focus:border-accent"
+          />
+          <button
+            type="submit"
+            className="rounded bg-accent px-3 py-1.5 text-xs font-medium text-[#fffdf9] hover:bg-accent-hover"
+          >
+            Add
+          </button>
+        </form>
+
+        {memories.length === 0 ? (
+          <p className="text-xs text-ink-muted">
+            No structured memories stored yet. Rejecting a proposal with feedback or adding a note here will appear in this list.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border/70">
+            {memories.map((m) => (
+              <li
+                key={m.id}
+                className="flex items-start justify-between gap-3 py-3 text-xs"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] uppercase text-ink-muted">
+                      {m.category.replace("_", " ")}
+                    </span>
+                    <span className="font-semibold text-ink">{m.key}</span>
+                    <span className="font-mono text-[10px] text-ink-muted">
+                      ({m.source})
+                    </span>
+                  </div>
+                  <p className={m.is_active ? "text-ink-secondary" : "text-ink-muted line-through"}>
+                    {m.content}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const updated = await api.updateMemory(m.id, {
+                        is_active: !m.is_active,
+                      });
+                      setMemories((prev) =>
+                        prev.map((item) => (item.id === m.id ? updated : item)),
+                      );
+                    }}
+                    className="rounded border border-border px-2 py-1 text-[11px] text-ink-secondary hover:text-ink"
+                  >
+                    {m.is_active ? "Pause" : "Resume"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.deleteMemory(m.id);
+                      setMemories((prev) => prev.filter((item) => item.id !== m.id));
+                    }}
+                    className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                    aria-label={`Delete memory ${m.key}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* Account deletion / Privacy */}

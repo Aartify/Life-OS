@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -9,6 +9,7 @@ import {
   BarChart3,
   Sparkles,
   Settings,
+  SlidersHorizontal,
   LogOut,
   Menu,
   X,
@@ -16,6 +17,8 @@ import {
 import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import type { HealthResponse } from "../types/api";
+import { CopilotWorkspace } from "./CopilotWorkspace";
+import { ToastStack, type ToastMessage } from "./Toast";
 
 const primaryNav = [
   { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
@@ -23,15 +26,27 @@ const primaryNav = [
   { to: "/tasks", label: "Tasks", icon: CheckSquare },
   { to: "/projects", label: "Projects", icon: FolderKanban },
   { to: "/life-areas", label: "Life Areas", icon: Compass },
-  { to: "/insights", label: "Insights", icon: BarChart3, badge: "P5" },
-  { to: "/copilot", label: "AI Copilot", icon: Sparkles, badge: "P4" },
+  { to: "/adaptive", label: "Adaptive Planner", icon: SlidersHorizontal },
+  { to: "/insights", label: "Insights", icon: BarChart3 },
+  { to: "/copilot", label: "AI Copilot", icon: Sparkles },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [copilotDrawerOpen, setCopilotDrawerOpen] = useState(false);
+  const [drawerConvId, setDrawerConvId] = useState<string | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const pushToast = useCallback((kind: "success" | "error", text: string) => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev, { id, kind, text }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 3500);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -122,13 +137,9 @@ export function Layout({ children }: { children: ReactNode }) {
                       />
                       <span>{item.label}</span>
                     </span>
-                    {isActive ? (
+                    {isActive && (
                       <span className="h-1.5 w-1.5 rounded-full bg-signal" />
-                    ) : item.badge ? (
-                      <span className="font-mono text-[10px] tracking-wide text-ink-muted/80">
-                        {item.badge}
-                      </span>
-                    ) : null}
+                    )}
                   </>
                 )}
               </NavLink>
@@ -256,6 +267,55 @@ export function Layout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+
+      {/* Global quick-access Copilot button & slide-over drawer */}
+      <button
+        type="button"
+        onClick={() => setCopilotDrawerOpen(true)}
+        className="fixed right-5 bottom-5 z-30 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent px-4 py-2.5 text-xs font-medium text-[#fffdf9] shadow-[var(--shadow-panel)] hover:bg-accent-hover transition-colors"
+        aria-label="Open AI Copilot drawer"
+      >
+        <Sparkles className="h-3.5 w-3.5" />
+        <span>Ask Copilot</span>
+      </button>
+
+      {copilotDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div
+            className="fixed inset-0 bg-ink/30 backdrop-blur-[1px]"
+            onClick={() => setCopilotDrawerOpen(false)}
+          />
+          <aside className="relative z-50 flex h-full w-full max-w-lg flex-col border-l border-border bg-canvas p-5 shadow-[var(--shadow-panel)]">
+            <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-signal" />
+                <h2 className="font-display text-2xl text-ink">LifeOS Copilot</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCopilotDrawerOpen(false)}
+                className="rounded p-1 text-ink-muted hover:text-ink"
+                aria-label="Close Copilot drawer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0">
+              <CopilotWorkspace
+                conversationId={drawerConvId}
+                onConversationCreated={setDrawerConvId}
+                onToast={pushToast}
+                compact
+              />
+            </div>
+          </aside>
+        </div>
+      )}
+
+      <ToastStack
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+      />
     </div>
   );
 }

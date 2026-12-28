@@ -155,11 +155,11 @@ export function DashboardPage() {
             <span>Quick event</span>
           </button>
           <Link
-            to="/copilot"
+            to="/adaptive"
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-subtle/70 px-3 py-2 text-xs font-medium text-ink-secondary hover:text-ink transition-colors"
           >
             <Sparkles className="h-3.5 w-3.5 text-signal" />
-            <span>Copilot (P4)</span>
+            <span>Adapt schedule</span>
           </Link>
         </div>
       </section>

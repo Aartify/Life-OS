@@ -1,7 +1,13 @@
 import type {
+  AdaptationEvent,
+  AdaptationEventType,
+  AdaptationTriggerResponse,
   CalendarEvent,
   CommitmentType,
   ConflictCheckResponse,
+  Conversation,
+  ConversationDetail,
+  CopilotActionProposal,
   CopilotStatusResponse,
   DashboardSummary,
   EventType,
@@ -11,12 +17,17 @@ import type {
   Habit,
   HabitFrequency,
   HealthResponse,
+  InsightsOverview,
   LifeArea,
   LifeAreaNote,
+  MemoryCategory,
   Milestone,
   Project,
   ProjectStatus,
   RecurrenceRule,
+  ScheduleProposal,
+  SendMessageResponse,
+  StructuredMemory,
   Task,
   TaskPriority,
   TaskStatus,
@@ -24,12 +35,17 @@ import type {
   User,
   UserPreferences,
   UserPreferencesUpdate,
+  WeeklyReview,
 } from "../types/api";
 
+<<<<<<< Updated upstream
 const API_BASE = (
   import.meta.env.VITE_API_BASE_URL?.trim() ||
   "https://life-os-ijdy.vercel.app/api/v1"
 ).replace(/\/+$/, "");
+=======
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
+>>>>>>> Stashed changes
 
 export class ApiError extends Error {
   status: number;
@@ -346,4 +362,86 @@ export const api = {
     }),
   deleteHabit: (habitId: string) =>
     request<void>(`/habits/${habitId}`, { method: "DELETE" }),
+
+  // Adaptive Planning Engine
+  triggerAdaptation: (body: {
+    event_type: AdaptationEventType;
+    title?: string;
+    description?: string;
+    task_id?: string | null;
+    event_id?: string | null;
+    start_time?: string | null;
+    end_time?: string | null;
+    new_due_date?: string | null;
+    extra_minutes?: number | null;
+    horizon_days?: number;
+  }) =>
+    request<AdaptationTriggerResponse>("/adaptive/events", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listAdaptationEvents: () => request<AdaptationEvent[]>("/adaptive/events"),
+  listProposals: (status?: string) =>
+    request<ScheduleProposal[]>(
+      status ? `/adaptive/proposals?status=${status}` : "/adaptive/proposals",
+    ),
+  approveProposal: (proposalId: string, changeIds?: string[]) =>
+    request<ScheduleProposal>(`/adaptive/proposals/${proposalId}/approve`, {
+      method: "POST",
+      body: JSON.stringify(changeIds ? { change_ids: changeIds } : {}),
+    }),
+  rejectProposal: (proposalId: string, reason?: string) =>
+    request<ScheduleProposal>(`/adaptive/proposals/${proposalId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ reason: reason || null }),
+    }),
+
+  // AI Copilot
+  listConversations: () => request<Conversation[]>("/copilot/conversations"),
+  createConversation: (title?: string) =>
+    request<Conversation>("/copilot/conversations", {
+      method: "POST",
+      body: JSON.stringify({ title: title || "New conversation" }),
+    }),
+  getConversation: (conversationId: string) =>
+    request<ConversationDetail>(`/copilot/conversations/${conversationId}`),
+  deleteConversation: (conversationId: string) =>
+    request<void>(`/copilot/conversations/${conversationId}`, {
+      method: "DELETE",
+    }),
+  sendCopilotMessage: (conversationId: string, content: string) =>
+    request<SendMessageResponse>(`/copilot/conversations/${conversationId}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ content }),
+    }),
+  approveActionProposal: (proposalId: string) =>
+    request<CopilotActionProposal>(`/copilot/action-proposals/${proposalId}/approve`, {
+      method: "POST",
+    }),
+  rejectActionProposal: (proposalId: string, reason?: string) =>
+    request<CopilotActionProposal>(`/copilot/action-proposals/${proposalId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ reason: reason || null }),
+    }),
+
+  // Memory & Insights (Phase 5)
+  listMemories: () => request<StructuredMemory[]>("/memory"),
+  createMemory: (body: { category: MemoryCategory; key: string; content: string }) =>
+    request<StructuredMemory>("/memory", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateMemory: (
+    id: string,
+    body: { category?: MemoryCategory; key?: string; content?: string; is_active?: boolean },
+  ) =>
+    request<StructuredMemory>(`/memory/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteMemory: (id: string) => request<void>(`/memory/${id}`, { method: "DELETE" }),
+  clearAllMemories: () => request<{ deleted_count: number }>("/memory", { method: "DELETE" }),
+
+  getInsightsOverview: () => request<InsightsOverview>("/insights/overview"),
+  getWeeklyReview: () => request<WeeklyReview>("/insights/weekly-review"),
 };

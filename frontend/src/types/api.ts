@@ -276,3 +276,234 @@ export interface DashboardSummary {
   habits: Habit[];
   daily_progress: DailyProgressStats;
 }
+
+// Phase 3 — Adaptive Planning Engine
+
+export type AdaptationEventType =
+  | "missed_task"
+  | "duration_overrun"
+  | "deadline_changed"
+  | "meeting_cancelled"
+  | "new_commitment"
+  | "user_unavailable"
+  | "milestone_changed"
+  | "dependency_changed"
+  | "manual_replan";
+
+export interface ScheduleChange {
+  id: string;
+  proposal_id: string;
+  change_type: "move" | "defer" | "keep" | "create_block" | "unschedule";
+  target_type: "calendar_event" | "task";
+  target_id: string | null;
+  title: string;
+  reason: string;
+  original_start: string | null;
+  original_end: string | null;
+  proposed_start: string | null;
+  proposed_end: string | null;
+  commitment_type: CommitmentType;
+  status: string;
+}
+
+export interface ScheduleProposal {
+  id: string;
+  user_id: string;
+  adaptation_event_id: string;
+  status: "pending" | "approved" | "rejected" | "partially_approved";
+  summary: string;
+  reasoning: string;
+  score: number;
+  score_breakdown: Record<string, number>;
+  rejection_reason: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  changes: ScheduleChange[];
+}
+
+export interface AdaptationEvent {
+  id: string;
+  user_id: string;
+  event_type: AdaptationEventType;
+  title: string;
+  description: string | null;
+  severity: string;
+  payload: Record<string, unknown>;
+  impact_summary: {
+    affected_task_ids?: string[];
+    displaced_flexible_event_ids?: string[];
+    fixed_event_conflicts?: string[];
+    deadline_risks?: string[];
+    summary?: string;
+  };
+  status: string;
+  created_at: string;
+}
+
+export interface AdaptationTriggerResponse {
+  adaptation_needed: boolean;
+  message: string;
+  event: AdaptationEvent;
+  proposal: ScheduleProposal | null;
+}
+
+// Phase 4 — AI Copilot
+
+export interface CopilotActionProposal {
+  id: string;
+  message_id: string;
+  action_type: "create_tasks" | "break_down_goal";
+  title: string;
+  reasoning: string;
+  payload: {
+    tasks?: Array<{
+      title: string;
+      description?: string;
+      priority?: string;
+      estimated_duration_minutes?: number;
+      due_date?: string | null;
+    }>;
+    goal_title?: string;
+    project_name?: string;
+    milestones?: string[];
+  };
+  status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+export interface CopilotMessage {
+  id: string;
+  conversation_id: string;
+  role: "user" | "assistant";
+  content: string;
+  intent: string | null;
+  schedule_proposal_id: string | null;
+  schedule_proposal: ScheduleProposal | null;
+  action_proposals: CopilotActionProposal[];
+  created_at: string;
+}
+
+export interface Conversation {
+  id: string;
+  user_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationDetail extends Conversation {
+  messages: CopilotMessage[];
+}
+
+export interface SendMessageResponse {
+  user_message: CopilotMessage;
+  assistant_message: CopilotMessage;
+}
+
+// Phase 5 — Memory & Insights
+
+export type MemoryCategory =
+  | "preference"
+  | "decision"
+  | "goal_context"
+  | "feedback"
+  | "ongoing_context";
+
+export interface StructuredMemory {
+  id: string;
+  user_id: string;
+  category: MemoryCategory;
+  key: string;
+  content: string;
+  source: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TimeCalibrationItem {
+  task_id: string;
+  title: string;
+  estimated_minutes: number;
+  actual_minutes: number;
+  variance_minutes: number;
+}
+
+export interface WorkloadByAreaItem {
+  life_area_id: string | null;
+  name: string;
+  color: string;
+  open_tasks: number;
+  completed_tasks_30d: number;
+  estimated_open_minutes: number;
+}
+
+export interface HabitConsistencyItem {
+  habit_id: string;
+  name: string;
+  streak_days: number;
+  completions_7d: number;
+  completions_30d: number;
+  consistency_percent_30d: number;
+}
+
+export interface PostponedTaskItem {
+  task_id: string;
+  title: string;
+  priority: string;
+  postpone_count: number;
+  due_date: string | null;
+}
+
+export interface DeadlineItem {
+  kind: "task" | "project" | "important_date";
+  item_id: string;
+  title: string;
+  due_date: string;
+  days_remaining: number;
+  is_overdue: boolean;
+}
+
+export interface InsightsOverview {
+  as_of_date: string;
+  completed_today: number;
+  completed_this_week: number;
+  completed_this_month: number;
+  open_tasks_count: number;
+  overdue_tasks_count: number;
+  planned_vs_actual: {
+    compared_task_count: number;
+    total_estimated_minutes: number;
+    total_actual_minutes: number;
+    accuracy_percent: number | null;
+    recent_comparisons: TimeCalibrationItem[];
+  };
+  goals: Goal[];
+  projects: Project[];
+  habit_consistency: HabitConsistencyItem[];
+  workload_by_area: WorkloadByAreaItem[];
+  frequently_postponed: PostponedTaskItem[];
+  upcoming_deadlines: DeadlineItem[];
+}
+
+export interface WeeklyReview {
+  week_start: string;
+  week_end: string;
+  completed_items: Array<{
+    kind: "task" | "milestone";
+    title: string;
+    completed_at: string;
+  }>;
+  unfinished_items: PostponedTaskItem[];
+  progressed_goals: Goal[];
+  approaching_deadlines: DeadlineItem[];
+  scheduling_conflicts: Array<{
+    kind: "calendar_overlap" | "adaptation_event" | "rejected_proposal";
+    title: string;
+    detail: string;
+    occurred_at: string;
+  }>;
+  next_week_recommendations: string[];
+}

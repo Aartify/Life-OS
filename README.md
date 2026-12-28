@@ -64,6 +64,24 @@ npm.cmd test
 npm.cmd run build
 ```
 
+## Deployed Authentication
+
+There is no built-in demo account or default password. Create the first account
+through the frontend's **Register** page; registration creates the database user,
+preferences, and default life areas, and signs the user in. If an account already
+exists but its password is unknown, this project currently has no password-reset
+flow; do not rely on frontend code or a shared demo credential for recovery.
+
+For deployment, provide `ENVIRONMENT=production`, a unique `JWT_SECRET_KEY` of
+at least 32 characters, `COOKIE_SECURE=true`, and `CORS_ORIGINS` containing the
+exact frontend origin. Apply the Alembic migrations to the deployed database
+before registering users. The frontend defaults to `/api/v1` for a same-origin
+reverse proxy; for separately hosted frontend/API origins, build with
+`VITE_API_BASE_URL` set to the backend API base URL (including `/api/v1`). If
+those origins are cross-site, configure `COOKIE_SAMESITE=none` as well as HTTPS
+and `COOKIE_SECURE=true`. Never put the JWT signing secret or database credentials
+in frontend build variables.
+
 ## Documentation
 - [Architecture](docs/architecture.md)
 - [Database Schema](docs/database.md)

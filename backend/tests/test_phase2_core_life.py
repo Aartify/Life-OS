@@ -275,7 +275,7 @@ def test_habits_dashboard_and_user_isolation(client: TestClient) -> None:
         headers=_headers(tok_a),
     ).json()
 
-    today = date.today()
+    today = datetime.now(timezone.utc).date()
     yesterday = today - timedelta(days=1)
     client.post(
         f"/api/v1/habits/{habit['id']}/logs",

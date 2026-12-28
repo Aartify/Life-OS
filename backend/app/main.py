@@ -2,14 +2,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
+    adaptive,
     auth,
     calendar,
-    copilot_status,
+    copilot,
     dashboard,
     goals,
     habits,
     health,
+    insights,
     life_areas,
+    memory,
     projects,
     tasks,
     users,
@@ -21,7 +24,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=f"{settings.app_name} API",
         description="Adaptive Personal Operating System — Backend API",
-        version="0.2.0",
+        version="0.5.0",
         docs_url="/docs",
         redoc_url="/redoc",
     )
@@ -45,7 +48,10 @@ def create_app() -> FastAPI:
     app.include_router(calendar.router, prefix=prefix)
     app.include_router(habits.router, prefix=prefix)
     app.include_router(dashboard.router, prefix=prefix)
-    app.include_router(copilot_status.router, prefix=prefix)
+    app.include_router(adaptive.router, prefix=prefix)
+    app.include_router(copilot.router, prefix=prefix)
+    app.include_router(memory.router, prefix=prefix)
+    app.include_router(insights.router, prefix=prefix)
 
     @app.get("/", tags=["root"])
     def root() -> dict[str, str]:

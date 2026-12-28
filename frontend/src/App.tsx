@@ -2,12 +2,14 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./hooks/useAuth";
+import { AdaptivePage } from "./pages/Adaptive/AdaptivePage";
 import { LoginPage } from "./pages/Auth/LoginPage";
 import { RegisterPage } from "./pages/Auth/RegisterPage";
 import { CalendarPage } from "./pages/Calendar/CalendarPage";
+import { CopilotPage } from "./pages/Copilot/CopilotPage";
 import { DashboardPage } from "./pages/Dashboard/DashboardPage";
+import { InsightsPage } from "./pages/Insights/InsightsPage";
 import { LifeAreasPage } from "./pages/LifeAreas/LifeAreasPage";
-import { ModulePlaceholder } from "./pages/ModulePlaceholder";
 import { ProjectsPage } from "./pages/Projects/ProjectsPage";
 import { SettingsPage } from "./pages/Settings/SettingsPage";
 import { TasksPage } from "./pages/Tasks/TasksPage";
@@ -67,20 +69,18 @@ export function AppRoutes() {
         }
       />
       <Route
+        path="/adaptive"
+        element={
+          <ProtectedLayout>
+            <AdaptivePage />
+          </ProtectedLayout>
+        }
+      />
+      <Route
         path="/insights"
         element={
           <ProtectedLayout>
-            <ModulePlaceholder
-              phase="Phase 5"
-              title="Insights"
-              summary="Decision-focused analytics grounded in your real activity—no vanity productivity scores."
-              highlights={[
-                "Daily, weekly, and monthly completion trends",
-                "Planned vs. actual duration calibration",
-                "Frequently postponed tasks and conflict hotspots",
-                "Structured weekly review summary",
-              ]}
-            />
+            <InsightsPage />
           </ProtectedLayout>
         }
       />
@@ -88,17 +88,7 @@ export function AppRoutes() {
         path="/copilot"
         element={
           <ProtectedLayout>
-            <ModulePlaceholder
-              phase="Phase 4"
-              title="AI Copilot"
-              summary="A context-aware assistant powered by a configurable LLM provider that explains its reasoning and asks before changing anything."
-              highlights={[
-                "Natural-language task creation and goal breakdown",
-                "Replanning requests routed through the Adaptive Engine",
-                "Proposal review cards with Approve / Reject / Modify controls",
-                "Inspectable and deletable conversational memory",
-              ]}
-            />
+            <CopilotPage />
           </ProtectedLayout>
         }
       />

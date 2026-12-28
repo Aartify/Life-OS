@@ -62,6 +62,7 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET_KEY must not be empty.")
         return value
 
+<<<<<<< Updated upstream
     @field_validator("database_url")
     @classmethod
     def use_psycopg_driver(cls, value: str) -> str:
@@ -101,6 +102,22 @@ class Settings(BaseSettings):
         origins = self.cors_origin_list
         if not origins or "*" in origins or any(not origin.startswith("https://") for origin in origins):
             raise ValueError("Production CORS_ORIGINS must contain explicit HTTPS frontend origins.")
+=======
+    @model_validator(mode="after")
+    def validate_production_auth_settings(self) -> "Settings":
+        if self.environment == "production":
+            secret = self.jwt_secret_key.strip()
+            if (
+                len(secret) < 32
+                or "change-me" in secret.lower()
+                or "dev-only" in secret.lower()
+            ):
+                raise ValueError(
+                    "Production requires a unique JWT_SECRET_KEY of at least 32 characters."
+                )
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true in production.")
+>>>>>>> Stashed changes
         return self
 
 

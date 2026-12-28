@@ -68,6 +68,11 @@ def test_duplicate_email_rejected(client: TestClient) -> None:
     assert second.status_code == 409
 
 
+def test_registration_rejects_unknown_timezone(client: TestClient) -> None:
+    response = _register_user(client, email="bad-zone@example.com", timezone="Not/A_Timezone")
+    assert response.status_code == 422
+
+
 def test_login_logout_and_invalid_credentials(client: TestClient) -> None:
     assert _register_user(client, email="login@example.com").status_code == 201
     assert client.post("/api/v1/auth/logout").status_code == 204
