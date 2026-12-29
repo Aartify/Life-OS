@@ -19,6 +19,7 @@ def _set_session_cookie(response: Response, token: str) -> None:
         samesite=settings.cookie_samesite,
         max_age=settings.access_token_expire_minutes * 60,
         path="/",
+        **({"domain": settings.cookie_domain} if settings.cookie_domain else {}),
     )
 
 
@@ -61,4 +62,5 @@ def logout(response: Response) -> None:
         path="/",
         samesite=settings.cookie_samesite,
         secure=settings.cookie_secure,
+        **({"domain": settings.cookie_domain} if settings.cookie_domain else {}),
     )

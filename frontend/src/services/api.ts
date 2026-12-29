@@ -38,7 +38,18 @@ import type {
   WeeklyReview,
 } from "../types/api";
 
-const API_BASE = "/api/v1";
+export function resolveApiBase(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (!configured) {
+    return "/api/v1";
+  }
+  const withScheme =
+    configured.startsWith("/") || /^https?:\/\//i.test(configured)
+      ? configured
+      : `https://${configured}`;
+  const normalized = withScheme.replace(/\/+$/, "");
+  return normalized.endsWith("/api/v1") ? normalized : `${normalized}/api/v1`;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -60,7 +71,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await fetch(`${resolveApiBase()}${path}`, {
       ...options,
       headers,
       credentials: "include",

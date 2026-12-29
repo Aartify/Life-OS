@@ -1,0 +1,69 @@
+version: "1"
+
+databases:
+  - name: lifeos-db
+    plan: free
+    databaseName: lifeos
+    user: lifeos
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: lifeos-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_NAME
+        value: LifeOS
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lifeos-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "10080"
+      - key: AUTH_COOKIE_NAME
+        value: lifeos_session
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: CORS_ORIGINS
+        value: https://lifeos-web.onrender.com
+      - key: API_V1_PREFIX
+        value: /api/v1
+      - key: LLM_PROVIDER
+        value: none
+      - key: LLM_MODEL
+        value: ""
+
+  - type: web
+    name: lifeos-web
+    runtime: static
+    plan: free
+    rootDir: frontend
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: lifeos-api
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

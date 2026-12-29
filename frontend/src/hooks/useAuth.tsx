@@ -12,6 +12,7 @@ import type { User } from "../types/api";
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  authError: string | null;
   login: (email: string, password: string) => Promise<User>;
   register: (payload: {
     full_name: string;
@@ -29,16 +30,22 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const refreshUser = useCallback(async () => {
+    setLoading(true);
+    setAuthError(null);
     try {
       const current = await api.me();
       setUser(current);
     } catch (error) {
+      setUser(null);
       if (error instanceof ApiError && error.status === 401) {
-        setUser(null);
+        setAuthError(null);
+      } else if (error instanceof ApiError) {
+        setAuthError(error.detail);
       } else {
-        setUser(null);
+        setAuthError("Unable to reach the LifeOS backend.");
       }
     } finally {
       setLoading(false);
@@ -50,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUser]);
 
   const login = useCallback(async (email: string, password: string) => {
+    setAuthError(null);
     const loggedIn = await api.login({ email, password });
     setUser(loggedIn);
     return loggedIn;
@@ -62,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string;
       timezone: string;
     }) => {
+      setAuthError(null);
       const created = await api.register(payload);
       setUser(created);
       return created;
@@ -74,12 +83,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.logout();
     } finally {
       setUser(null);
+      setAuthError(null);
     }
   }, []);
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, refreshUser, setUser }}
+      value={{
+        user,
+        loading,
+        authError,
+        login,
+        register,
+        logout,
+        refreshUser,
+        setUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

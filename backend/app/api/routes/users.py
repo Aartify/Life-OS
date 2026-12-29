@@ -43,6 +43,7 @@ def delete_current_user(
         path="/",
         samesite=settings.cookie_samesite,
         secure=settings.cookie_secure,
+        **({"domain": settings.cookie_domain} if settings.cookie_domain else {}),
     )
 
 
